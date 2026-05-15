@@ -160,33 +160,19 @@ export class ArgoCDClient {
     };
     if (body !== undefined) init.body = JSON.stringify(body);
 
-    console.log(`[argocd-client] ${method} ${url}`);
-
-    let res: Awaited<ReturnType<typeof undiciFetch>>;
-    try {
-      res = await undiciFetch(url, init);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      console.error(`[argocd-client] ${method} ${url} — network error: ${msg}`);
-      throw err;
-    }
-
+    const res = await undiciFetch(url, init);
     const text = await res.text();
     const parsed = parseJsonOrText(text);
 
     if (!res.ok) {
-      const errMsg = extractErrorMessage(parsed) ?? res.statusText;
-      const preview =
-        typeof text === "string" && text.length > 0
-          ? text.slice(0, 500)
-          : "<empty>";
-      console.error(
-        `[argocd-client] ${method} ${url} → ${res.status} ${res.statusText}: ${errMsg} | body=${preview}`,
+      throw new ArgoCDError(
+        res.status,
+        path,
+        extractErrorMessage(parsed) ?? res.statusText,
+        parsed,
       );
-      throw new ArgoCDError(res.status, path, errMsg, parsed);
     }
 
-    console.log(`[argocd-client] ${method} ${url} → ${res.status}`);
     return parsed as TResp;
   }
 }

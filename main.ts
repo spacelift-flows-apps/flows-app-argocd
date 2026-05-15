@@ -56,23 +56,10 @@ export const app = defineApp({
   },
 
   async onSync(input) {
-    const cfg = input.app.config;
-    const serverUrl =
-      typeof cfg.serverUrl === "string" ? cfg.serverUrl : "<missing>";
-    const tokenLen =
-      typeof cfg.authToken === "string" ? cfg.authToken.length : 0;
-    console.log(
-      `[argocd-app] onSync: serverUrl=${serverUrl} insecureTLS=${cfg.insecureTLS === true} tokenLen=${tokenLen}`,
-    );
-
     try {
       const client = clientFromAppConfig(input.app.config);
       const userInfo = await client.get<SessionUserInfo>(
         "/api/v1/session/userinfo",
-      );
-
-      console.log(
-        `[argocd-app] /session/userinfo → loggedIn=${userInfo.loggedIn} username=${userInfo.username ?? ""}`,
       );
 
       if (!userInfo.loggedIn) {
@@ -89,10 +76,6 @@ export const app = defineApp({
       };
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      const stack = err instanceof Error ? err.stack : undefined;
-      console.error(
-        `[argocd-app] onSync failed: ${message}${stack ? `\n${stack}` : ""}`,
-      );
       const description =
         err instanceof ArgoCDError
           ? `ArgoCD ${err.status}: ${message}`
